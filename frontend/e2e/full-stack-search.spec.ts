@@ -32,12 +32,12 @@ test('Vue -> Agent -> Java -> MySQL 商品检索链路', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByRole('button', { name: '新建会话' })).toBeVisible()
-  await page.getByRole('textbox', { name: '输入消息', exact: true }).fill('搜索 Smartphone X')
+  await page.getByRole('textbox', { name: '输入消息', exact: true }).fill('推荐 3000 元以内的手机')
   await page.getByRole('button', { name: '发送' }).click()
 
   await expect(page.locator('.product-card').filter({ hasText: '智能手机 X' }).last()).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.product-card').last()).toContainText('¥2,999')
-  await page.getByRole('textbox', { name: '输入消息', exact: true }).fill('搜索 Spring Framework Guide')
+  await page.getByRole('textbox', { name: '输入消息', exact: true }).fill('推荐 100 元以内的商品')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const book = page.locator('.product-card').filter({ hasText: 'Spring 框架指南' }).last()
   await expect(book).toBeVisible({ timeout: 20_000 })
