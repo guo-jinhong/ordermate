@@ -74,7 +74,9 @@ public class GlobalExceptionHandler {
             default -> HttpStatus.BAD_REQUEST;
         };
         return ResponseEntity.status(status)
-                .body(ApiResponse.fail(ex.getCode(), ex.getMessage()));
+                .body(ex.getErrorCode() == null ? ApiResponse.fail(ex.getCode(), ex.getMessage())
+                        : ApiResponse.fail(ex.getCode(), ex.getMessage(),
+                                java.util.Map.of("errorCode", ex.getErrorCode(), "retryable", false)));
     }
 
     @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)

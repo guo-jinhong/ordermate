@@ -96,7 +96,10 @@ class LocalMysqlEngineeringTest {
 
     @Test
     void flywayUniqueConstraintIsPresent() {
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=1", Integer.class)).isEqualTo(2);
+        // 第二层新增 V3/V4 后不再固定迁移数量，改为核对“全部迁移均成功”。
+        Integer applied = jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version IS NOT NULL", Integer.class);
+        Integer succeeded = jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=1", Integer.class);
+        assertThat(succeeded).isEqualTo(applied).isGreaterThanOrEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=? AND table_name='orders' AND index_name='uk_order_user_intent' AND non_unique=0", Integer.class, DATABASE)).isEqualTo(2);
     }
 

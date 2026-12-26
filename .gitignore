@@ -65,6 +65,8 @@ bin/
 
 # Local launcher logs
 .runtime/
+.playwright-cli/
+.workbuddy/
 
 # SQLite sidecars and local environment variants
 *.db-wal
@@ -76,3 +78,10 @@ bin/
 .env.*
 !.env.example
 !.env.docker.example
+
+# Local generated and interview materials
+/output/
+__pycache__/
+*.py[cod]
+/新建文件夹/
+/docs/*面试*

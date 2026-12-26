@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 
 export type ViewMode = 'customer' | 'developer'
+function rememberedWorkspace():'chat'|'procurement'{try{return sessionStorage.getItem('ordermate_workspace_mode')==='procurement'?'procurement':'chat'}catch{return 'chat'}}
 
 export const useViewStore = defineStore('view', {
   state: () => ({
     viewMode: 'customer' as ViewMode,
     sidebarOpen: false,
     loginPanelOpen: false,
+    workspaceMode: rememberedWorkspace(),
   }),
 
   getters: {
@@ -14,6 +16,10 @@ export const useViewStore = defineStore('view', {
   },
 
   actions: {
+    setWorkspaceMode(mode:'chat'|'procurement'):void{
+      this.workspaceMode=mode
+      try{sessionStorage.setItem('ordermate_workspace_mode',mode)}catch{/* 可选界面偏好，不影响业务历史。 */}
+    },
     openAccount(): void {
       this.loginPanelOpen = true
       this.openSidebar()

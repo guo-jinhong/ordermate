@@ -45,4 +45,13 @@ public class ApiResponse<T> {
                 .data(null)
                 .build();
     }
+
+    /** v2 通道使用：错误体在 data 中携带 errorCode 等程序判定字段，旧调用行为不变。 */
+    public static <T> ApiResponse<T> fail(Integer code, String message, T data) {
+        return ApiResponse.<T>builder()
+                .code(code)
+                .message(message)
+                .data(data)
+                .build();
+    }
 }

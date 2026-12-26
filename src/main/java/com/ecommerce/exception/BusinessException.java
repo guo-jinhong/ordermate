@@ -2,6 +2,7 @@ package com.ecommerce.exception;
 
 public class BusinessException extends RuntimeException {
     private Integer code;
+    private String errorCode;
 
     public BusinessException(String message) {
         super(message);
@@ -13,6 +14,11 @@ public class BusinessException extends RuntimeException {
         this.code = code;
     }
 
+    public BusinessException(Integer code, String errorCode, String message) {
+        this(code, message);
+        this.errorCode = errorCode;
+    }
+
     public BusinessException(String message, Throwable cause) {
         super(message, cause);
         this.code = 400;
@@ -20,5 +26,9 @@ public class BusinessException extends RuntimeException {
 
     public Integer getCode() {
         return code;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
     }
 }

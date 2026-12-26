@@ -18,5 +18,7 @@ class GlobalExceptionHandlerTest {
     void incompatibleIntentPayloadReturnsHttpConflict() {
         var response = new GlobalExceptionHandler().handleBusinessException(new BusinessException(409, "different payload"), null);
         assertThat(response.getStatusCode().value()).isEqualTo(409);
+        assertThat(response.getBody().getData()).isNull();
+        assertThat(response.getBody().getMessage()).isEqualTo("different payload");
     }
 }

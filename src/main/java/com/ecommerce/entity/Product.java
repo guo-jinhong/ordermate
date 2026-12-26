@@ -6,9 +6,12 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "products")
@@ -44,6 +47,15 @@ public class Product {
 
     @Column(columnDefinition = "INT DEFAULT 1")
     private Integer status; // 1: on sale, 0: off sale
+
+    /** 平面属性 JSON，字段由所属分类的 attribute_schema 约束；NULL 表示尚未建模。 */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "attributes", columnDefinition = "json")
+    private Map<String, Object> attributes;
+
+    /** 属性版本，属性变更或换分类时递增，用于方案与确认快照的失效判断。 */
+    @Column(name = "attributes_version", nullable = false)
+    private int attributesVersion;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
     @JsonIgnore

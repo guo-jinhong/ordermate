@@ -12,6 +12,14 @@ describe('AppSidebar', () => {
     sessionStorage.clear()
     setActivePinia(createPinia())
   })
+  it('从采购页点击旧快捷操作时切回客服对话',async()=>{
+    const session=useSessionStore();session.$patch({accessToken:'token',authStatus:'authenticated'})
+    const view=useViewStore();view.setWorkspaceMode('procurement')
+    vi.spyOn(useChatStore(),'send').mockResolvedValue()
+    const wrapper=mount(AppSidebar,{props:{healthStatus:'online'}})
+    await wrapper.findAll('.quick button').find(b=>b.text()==='查看购物车')!.trigger('click')
+    expect(view.workspaceMode).toBe('chat')
+  })
 
   it('holds an authenticated prompt until the user explicitly continues', async () => {
     const session = useSessionStore()

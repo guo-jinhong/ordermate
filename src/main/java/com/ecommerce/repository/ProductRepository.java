@@ -17,6 +17,21 @@ import java.util.Optional;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByStatusAndCategoryId(Integer status, Long categoryId);
+
+    List<Product> findByCategoryId(Long categoryId);
+
+    /** 只取分类 ID，避免在加锁前读入商品实体。 */
+    @Query("SELECT p.category.id FROM Product p WHERE p.id = :productId")
+    Optional<Long> findCategoryIdById(@Param("productId") Long productId);
+
+    interface CatalogIdentity {
+        Long getId();
+        Long getCategoryId();
+    }
+
+    /** 投影保留无分类商品，避免普通编辑加锁前把旧实体带入一级缓存。 */
+    @Query("SELECT p.id AS id, c.id AS categoryId FROM Product p LEFT JOIN p.category c WHERE p.id = :productId")
+    Optional<CatalogIdentity> findCatalogIdentity(@Param("productId") Long productId);
     List<Product> findByStatus(Integer status);
 
     @Query("""

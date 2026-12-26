@@ -118,7 +118,11 @@ class ProductServiceTest {
 
     @Test
     void updateProduct_changesFields() {
-        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
+        var identity = mock(ProductRepository.CatalogIdentity.class);
+        when(identity.getCategoryId()).thenReturn(1L);
+        when(productRepository.findCatalogIdentity(10L)).thenReturn(Optional.of(identity));
+        when(categoryRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(category));
+        when(productRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(product));
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ProductDTO update = ProductDTO.builder()

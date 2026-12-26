@@ -29,6 +29,12 @@ if (-not $root) { $root = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $agentDir = Join-Path $root "agent-service"
 $frontendDir = Join-Path $root "frontend"
 
+# 优先使用项目内便携环境，避免迁移后依赖另一台电脑的 Node 安装。
+$projectNodeDir = Join-Path $root ".runtime\tools\node"
+if (Test-Path (Join-Path $projectNodeDir "node.exe")) {
+    $env:PATH = "$projectNodeDir;$env:PATH"
+}
+
 function Import-DotEnv {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return }
@@ -81,6 +87,9 @@ Set-DefaultProcessEnvironment "DB_TYPE" "mysql"
 $env:SPRING_DATASOURCE_URL = "jdbc:mysql://$($env:MYSQL_HOST):$($env:MYSQL_PORT)/$($env:MYSQL_DATABASE)?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
 $env:SPRING_DATASOURCE_USERNAME = $env:MYSQL_USER
 $env:SPRING_DATASOURCE_PASSWORD = $env:MYSQL_PASSWORD
+# Java 业务账号可独立配置，Agent 知识读取账号继续使用 MYSQL_USER。
+if ($env:DB_USERNAME) { $env:SPRING_DATASOURCE_USERNAME = $env:DB_USERNAME }
+if ($env:DB_PASSWORD) { $env:SPRING_DATASOURCE_PASSWORD = $env:DB_PASSWORD }
 
 function Test-TcpPort {
     param([string]$TargetHost, [int]$Port)
@@ -276,10 +285,10 @@ if ($Mode -eq 'live' -and [string]::IsNullOrWhiteSpace($env:OPENAI_API_KEY)) {
 }
 
 # ===== MySQL 检查 =====
-Write-Host "`n=== 检查 MySQL (3306) ===" -ForegroundColor Cyan
+Write-Host "`n=== 检查 MySQL ($($env:MYSQL_HOST):$($env:MYSQL_PORT)) ===" -ForegroundColor Cyan
 if (-not (Test-TcpPort $env:MYSQL_HOST ([int]$env:MYSQL_PORT))) {
     if ($CheckOnly) { throw "配置的 MySQL 不可达；预检不会启动数据库服务。" }
-    Write-Host "MySQL 3306 不可达，尝试启动 MySQL80 服务…" -ForegroundColor Yellow
+    Write-Host "配置的 MySQL 不可达，尝试检查本机 MySQL80 服务…" -ForegroundColor Yellow
     try {
         if ($env:MYSQL_HOST -notin @("127.0.0.1", "localhost") -or $env:MYSQL_PORT -ne "3306") { throw "Configured MySQL is unavailable." }
         Start-Service MySQL80 -ErrorAction Stop
@@ -289,11 +298,11 @@ if (-not (Test-TcpPort $env:MYSQL_HOST ([int]$env:MYSQL_PORT))) {
     Start-Sleep -Seconds 5
 }
 if (-not (Test-TcpPort $env:MYSQL_HOST ([int]$env:MYSQL_PORT))) {
-    Write-Host "MySQL 3306 仍不可达。后端依赖数据库，无法继续。" -ForegroundColor Red
-    Write-Host "请以管理员身份执行: net start MySQL80" -ForegroundColor Yellow
+    Write-Host "配置的 MySQL 仍不可达。后端依赖数据库，无法继续。" -ForegroundColor Red
+    Write-Host "请按 .env 的主机和端口启动对应 MySQL 实例。" -ForegroundColor Yellow
     if (-not $NoPause) { Read-Host "按回车退出" }; exit 1
 }
-Write-Host "MySQL 3306 可达  OK" -ForegroundColor Green
+Write-Host "MySQL $($env:MYSQL_PORT) 可达  OK" -ForegroundColor Green
 
 if ($CheckOnly) {
     Write-Host "环境预检通过（$Mode 模式）；未启动或停止任何服务。" -ForegroundColor Green

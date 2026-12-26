@@ -3,6 +3,21 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def isolated_vue_dist(tmp_path, monkeypatch):
+    """公网路由使用独立静态夹具；真实 Vue 产物由 frontend/test:dist 验收。"""
+    import app.main as main
+
+    dist = tmp_path / "vue-dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text(
+        '<!doctype html><script src="/assets/test-app.js"></script>', encoding="utf-8"
+    )
+    (dist / "assets" / "test-app.js").write_text("/* test asset */", encoding="utf-8")
+    monkeypatch.setattr(main, "VUE_DIST", dist)
+    return dist
+
+
+@pytest.fixture(autouse=True)
 def isolate_default_operation_log(tmp_path, monkeypatch):
     import app.main as main
     from app.operation_store import OperationStore

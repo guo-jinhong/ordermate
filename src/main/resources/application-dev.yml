@@ -5,7 +5,8 @@ spring:
     password: 123456
   jpa:
     hibernate:
-      ddl-auto: update
+      # 第二层 A 起与基础、prod 一致：结构只由 Flyway 变更，JPA 只做校验。
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:

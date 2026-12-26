@@ -17,6 +17,10 @@ import java.util.Optional;
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByUserIdAndIdempotencyKey(Long userId, String idempotencyKey);
+
+    /** 当前锁读只返回 ID，不在后续订单锁之前加载陈旧实体。 */
+    @Query(value = "SELECT id FROM orders WHERE user_id=:userId AND idempotency_key=:intent FOR UPDATE", nativeQuery = true)
+    Optional<Long> findIdForUpdateByUserAndIntent(@Param("userId") Long userId, @Param("intent") String intent);
     Optional<Order> findByOrderNo(String orderNo);
     List<Order> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<Order> findByUserIdAndStatus(Long userId, Integer status);

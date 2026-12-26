@@ -49,7 +49,21 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public ProductDTO updateProduct(Long productId, ProductDTO productDTO) {
-        Product product = getProductEntityById(productId);
+        var identity = productRepository.findCatalogIdentity(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        // 与属性维护统一为分类升序 → 商品锁，读取最新实体后再修改，避免覆盖并发属性更新。
+        java.util.Map<Long, Category> lockedCategories = new java.util.HashMap<>();
+        for (Long categoryId : java.util.stream.Stream.of(identity.getCategoryId(), productDTO.getCategoryId())
+                .filter(java.util.Objects::nonNull).distinct().sorted().toList()) {
+            lockedCategories.put(categoryId, categoryRepository.findByIdForUpdate(categoryId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Category not found")));
+        }
+        Product product = productRepository.findByIdForUpdate(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        Long actualCategoryId = product.getCategory() == null ? null : product.getCategory().getId();
+        if (!java.util.Objects.equals(actualCategoryId, identity.getCategoryId())) {
+            throw new com.ecommerce.exception.BusinessException(409, "商品分类已变化，请重新读取后再修改");
+        }
 
         if (productDTO.getName() != null) {
             product.setName(productDTO.getName());
@@ -67,9 +81,15 @@ public class ProductServiceImpl implements ProductService {
             product.setImageUrl(productDTO.getImageUrl());
         }
         if (productDTO.getCategoryId() != null) {
-            Category category = categoryRepository.findById(productDTO.getCategoryId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+            Category category = lockedCategories.get(productDTO.getCategoryId());
+            boolean categoryChanged = product.getCategory() == null
+                    || !product.getCategory().getId().equals(category.getId());
             product.setCategory(category);
+            if (categoryChanged) {
+                // 换分类后旧属性不再适用：清空并按版本递增，避免继续参与新分类的属性匹配。
+                product.setAttributes(null);
+                product.setAttributesVersion(product.getAttributesVersion() + 1);
+            }
         }
         if (productDTO.getStatus() != null) {
             product.setStatus(productDTO.getStatus());

@@ -5,6 +5,7 @@ import { nextTick, ref, watch } from 'vue'
 import type { HealthStatus } from '../../composables/useHealthPoll'
 import { customerErrorMessage } from '../../lib/http'
 import { useChatStore } from '../../stores/chat'
+import { useProcurementStore } from '../../stores/procurement'
 import { useSessionStore } from '../../stores/session'
 import { useViewStore } from '../../stores/view'
 import IdentityAvatar from '../common/IdentityAvatar.vue'
@@ -35,6 +36,10 @@ watch(() => view.loginPanelOpen, async (open) => {
   }
 })
 const requestNewChat = (): void => {
+  if(view.workspaceMode==='procurement'){
+    if(!session.isAuthenticated){view.openAccount();return}
+    void useProcurementStore().create();view.closeSidebar();return
+  }
   if (chat.hasConversation) confirmNewChat.value = true
   else void chat.clearConversation()
 }
@@ -62,6 +67,7 @@ const submitLogin = async (): Promise<void> => {
 }
 
 const continuePendingAction = async (): Promise<void> => {
+  view.setWorkspaceMode('chat')
   const pending = session.consumePendingAction()
   if (!pending) return
   view.closeSidebar()
@@ -86,6 +92,7 @@ const logout = async (): Promise<void> => {
 }
 
 const runPrompt = async (prompt: string, label: string, authRequired = false): Promise<void> => {
+  view.setWorkspaceMode('chat')
   if (authRequired && !session.isAuthenticated) {
     session.requestLoginForAction(prompt, label)
     emit('announce', `请先登录，登录后可继续${label}。`)
@@ -99,7 +106,7 @@ const runPrompt = async (prompt: string, label: string, authRequired = false): P
 <template>
   <div class="sidebar-content">
     <header class="brand"><IdentityAvatar /><div><strong>OrderMate</strong><small>智能电商客服</small></div><button type="button" aria-label="关闭功能栏" @click="emit('close')"><X :size="20" aria-hidden="true" /></button></header>
-    <button class="new-chat" type="button" @click="requestNewChat"><MessageSquarePlus :size="18" aria-hidden="true" />新建会话</button>
+    <button class="new-chat" type="button" @click="requestNewChat"><MessageSquarePlus :size="18" aria-hidden="true" />{{ view.workspaceMode==='procurement'?'新建采购':'新建会话' }}</button>
     <section class="quick" aria-labelledby="quick-title">
       <h2 id="quick-title">快捷操作</h2>
       <button type="button" :disabled="!chat.canSend" @click="runPrompt('推荐 100 元以内有货的商品', '商品推荐')"><Sparkles :size="18" aria-hidden="true" />商品推荐</button>

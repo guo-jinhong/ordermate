@@ -39,4 +39,10 @@ describe('view store', () => {
     expect(store.viewMode).toBe('customer')
     expect(store.sidebarOpen).toBe(false)
   })
+  it('刷新后恢复上次助手功能，不保存业务内容',()=>{
+    const store=useViewStore();store.setWorkspaceMode('procurement')
+    setActivePinia(createPinia())
+    expect(useViewStore().workspaceMode).toBe('procurement')
+    sessionStorage.removeItem('ordermate_workspace_mode')
+  })
 })

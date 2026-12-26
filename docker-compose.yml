@@ -33,9 +33,11 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:mysql://mysql:3306/ecommerce_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-${MYSQL_ROOT_PASSWORD:-123456}}
       JWT_SECRET: ${JWT_SECRET:-local-demo-jwt-secret-key-change-before-production-2026-at-least-64-bytes-long}
+      # v2 Agent 通道服务凭证：只从本地 .env 注入，未配置时 v2 接口按未就绪返回 503。
+      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:-}
     depends_on:
       mysql:
         condition: service_healthy
@@ -63,7 +65,7 @@ services:
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
       MYSQL_USER: agent_user
-      MYSQL_PASSWORD: agent_readonly_123456
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-agent_readonly_123456}
       MYSQL_DATABASE: ecommerce_db
       REQUEST_TIMEOUT_SECONDS: 20
       CHAT_TIMEOUT_SECONDS: ${CHAT_TIMEOUT_SECONDS:-60}

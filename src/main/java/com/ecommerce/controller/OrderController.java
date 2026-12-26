@@ -3,6 +3,7 @@ package com.ecommerce.controller;
 import com.ecommerce.dto.OrderDTO;
 import com.ecommerce.dto.CreateOrderDTO;
 import com.ecommerce.dto.ApiResponse;
+import com.ecommerce.exception.BusinessException;
 import com.ecommerce.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -26,6 +27,11 @@ public class OrderController {
             Authentication authentication,
             @Valid @RequestBody CreateOrderDTO createOrderDTO) {
         Long userId = (Long) authentication.getPrincipal();
+        // om2_ 是 v2 确认入口的稳定意图命名空间，公开入口不得复用，避免绕过确认快照校验。
+        if (createOrderDTO.getIdempotencyKey() != null
+                && createOrderDTO.getIdempotencyKey().regionMatches(true, 0, "om2_", 0, 4)) {
+            throw new BusinessException(400, "RESERVED_INTENT_KEY", "This purchase intent key is reserved");
+        }
         OrderDTO orderDTO = orderService.createOrder(userId, createOrderDTO);
         return ApiResponse.success(orderDTO, "Order created successfully");
     }

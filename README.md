@@ -2,6 +2,23 @@
 
 OrderMate 是一个面向学习、面试与原型验证的电商智能客服项目。Spring Boot 负责用户、商品、购物车和订单等业务规则，FastAPI Agent 负责模型调用、工具编排、上下文状态、SSE 流式响应和高风险操作确认。
 
+## 当前进度与目标（2026-12-03）
+
+目标已扩展为面向多品类商品的智能采购与订单助手：说明推荐依据，最多比较三套有区别的组合，每套独立支持换整套、换单项，用户选定后确认下单。数据不足时少展示，不能编造新品、热销或优惠依据。
+
+**第二版主要功能已初步开发完成，已进行自动化测试和隔离环境分项联调，当前待实际体验验收与问题收尾，尚未正式部署上线。** 后续重点为完整流程体验、更贴近实际的商品与连续对话样本、模型超时/连接波动排查；具体待办见第六批记录第7节。
+
+| 范围 | 状态 |
+| --- | --- |
+| 既有电商客服、商品、购物车与订单交互 | 旧接入路径保留，与新版智能采购页签并存 |
+| Java v2 单方案基础 | 会话、消息、任务、方案、确认下单、幂等恢复及归档清理已完成技术验收 |
+| 多策略、三套候选与独立换荐 | Java 两批及 Agent 第四批已实现并在隔离库验证；开发库未迁移 V6/V7 |
+| Agent、Redis、Vue 的 2.0 接入 | 智能采购全链路已接通，第六批隔离联调记录已形成；用户产品验收待确认 |
+
+2026-12-03 最新回归：**前端220项、产物8项、Python485项、Java/MySQL204项、Java HTTP155项、Agent基础20项及选购12项通过**。第六批固定业务、真实模型、浏览器、强杀/回滚和数据卷恢复的分项证据见 [第六批记录](docs/OrderMate2.0-第六批联调与验收记录.md)；保留模型超时及失败复测记录，不宣称生产稳定性或真实热销数据已验收。第四、第五批原记录保留其当时验证边界。
+
+当前进入用户体验验收，隔离预览命令见第六批记录；开发库迁移和公网部署尚未执行。主入口见 [产品范围](docs/OrderMate2.0-产品与交付范围.md)、[实施计划](docs/OrderMate2.0-分层实施与验收.md) 和 [项目交接](docs/项目交接与记忆.md)。
+
 > 当前定位：可在本地完整运行的演示系统，不建议未经安全加固直接承载真实用户或真实订单。
 
 ![系统整体架构图](images/系统整体架构图.png)
@@ -16,7 +33,7 @@ OrderMate 是一个面向学习、面试与原型验证的电商智能客服项�
 - 支持多轮商品、购物车和订单指代状态。
 - 支持本地知识库检索；实时价格、库存和订单始终以 Java API 为准。
 - 默认 `auto` 模式优先使用已配置的 OpenAI-compatible 模型（包括 DeepSeek）；未配置 Key 时使用 demo；运行中失败不会重放业务流程，可在模型调用内部切换配置的备用模型。
-- Redis 为可选能力；未配置时使用进程内存保存会话状态。
+- Redis 未配置时使用进程内存保存旧会话；v2 缓存运行期间可回源 Java。配置 Redis checkpoint 后，完整应用冷启动仍依赖 Redis 和 Search/JSON 模块。
 
 ## 技术栈
 
@@ -39,12 +56,6 @@ docker compose up --build -d
 docker compose ps
 ```
 
-默认访问地址：
-
-- 聊天页面：<http://localhost:8000>
-- Agent API：<http://localhost:8000/docs>
-- Java API：<http://localhost:8080/api/doc.html>
-
 演示账号：
 
 ```text
@@ -54,7 +65,7 @@ docker compose ps
 
 默认 Compose 启动 4 个服务：`mysql`、`backend`、`agent`、`frontend`。Redis 不在默认 Compose 中；只有显式配置可访问的 `REDIS_URL` 时才启用 Redis 持久状态。
 
-访问地址：
+默认 Compose 地址如下；本地 `.env` 可覆盖宿主端口，启动前以实际配置为准：
 
 - Vue 主入口：<http://localhost:8081>
 - 原生回退入口：<http://localhost:8081/legacy/>
@@ -102,7 +113,7 @@ docker compose ps
 切换 live 模式前复制示例配置，真实 Key 只能放在未跟踪的 `.env` 中：
 
 ```powershell
-Copy-Item .env.docker.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.docker.example .env }
 ```
 
 DeepSeek 示例：
@@ -148,11 +159,13 @@ OPENAI_BASE_URL=https://api.deepseek.com
 
 ```powershell
 # Java
-.\mvnw.cmd test
+agent-service\.venv\Scripts\python.exe scripts\run-maven.py test
 
 # Python
 agent-service\.venv\Scripts\python.exe -m pytest -q agent-service\tests
 ```
+
+Python 测试不依赖本地 Vue 产物；真实前端验收执行 `npm.cmd --prefix frontend run validate`（构建→组件测试→产物检查）。Java 入口会加载本地 `.env`；完整 MySQL 回归仍使用隔离工程检查脚本，详见 [开发指南](docs/development.md)。
 
 最近一次本地验证（2026-09-28）：
 
@@ -181,10 +194,11 @@ agent-service\.venv\Scripts\python.exe -m pytest -q agent-service\tests
 
 ## 已知限制
 
-- 默认 Compose 不包含 Redis，Agent 重启后内存态会话不会保留。
+- 默认 Compose 不包含 Redis，旧 Agent 内存会话重启后不会保留；新 Java 会话持久化已具备，Agent/Vue 接入仍待完成。
+- 新多候选、各套换荐和新品/热销策略尚未实现；没有可靠上市或销量资料时不启用相应策略。当前验收不代表生产数据规模或真实推荐效果已验证。
 - demo 数据和账号仅用于本地演示。
 - live 模式依赖模型服务的网络、配额和兼容性。
-- 当前没有数据库版本迁移工具，生产化前应引入 Flyway 或 Liquibase。
+- 已使用 Flyway 管理 V1—V5；后续结构变更追加迁移，不修改已执行版本。多方案增量尚未落库。
 - 公网部署已完成安全门禁（`/admin`、`/metrics` 禁公网、Nginx 限流、Uvicorn 仅信任代理头、`PUBLIC_READONLY` 写操作隔离），演示账号与正常用户权限一致，只能操作本账号的数据，高风险操作须二次确认。
 
 ## 安全与许可

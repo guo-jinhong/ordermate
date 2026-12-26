@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+const agentTarget=process.env.VITE_AGENT_TARGET ?? 'http://127.0.0.1:8000'
 
 export default defineConfig({
   plugins: [vue()],
@@ -14,18 +15,19 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/cart': { target: 'http://127.0.0.1:8000', changeOrigin: true },
-      '/health': { target: 'http://127.0.0.1:8000', changeOrigin: true },
-      '/auth': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/v2': { target: agentTarget, changeOrigin: true, timeout: 100_000, proxyTimeout: 100_000 },
+      '/cart': { target: agentTarget, changeOrigin: true },
+      '/health': { target: agentTarget, changeOrigin: true },
+      '/auth': { target: agentTarget, changeOrigin: true },
       '/chat': {
-        target: 'http://127.0.0.1:8000',
+        target: agentTarget,
         changeOrigin: true,
         timeout: 310_000,
         proxyTimeout: 310_000,
       },
-      '/operations': { target: 'http://127.0.0.1:8000', changeOrigin: true },
-      '/confirm': { target: 'http://127.0.0.1:8000', changeOrigin: true },
-      '/conversation': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/operations': { target: agentTarget, changeOrigin: true },
+      '/confirm': { target: agentTarget, changeOrigin: true },
+      '/conversation': { target: agentTarget, changeOrigin: true },
     },
   },
   test: {

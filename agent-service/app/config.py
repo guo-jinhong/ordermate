@@ -52,6 +52,7 @@ class Settings:
     agent_mode: str = "auto"
     conversation_max_messages: int = 30
     conversation_ttl_seconds: int = 900
+    agent_service_token: str = field(default="", repr=False)
     redis_url: str | None = None
     # 数据库类型: sqlite / mysql
     db_type: str = "sqlite"
@@ -103,6 +104,7 @@ class Settings:
             agent_mode=os.getenv("AGENT_MODE", "auto").lower(),
             conversation_max_messages=int(os.getenv("CONVERSATION_MAX_MESSAGES", "12")),
             conversation_ttl_seconds=int(os.getenv("CONVERSATION_TTL_SECONDS", "1800")),
+            agent_service_token=os.getenv("AGENT_SERVICE_TOKEN", ""),
             redis_url=os.getenv("REDIS_URL") or None,
             db_type=os.getenv("DB_TYPE", "sqlite").lower(),
             sqlite_path=os.getenv("SQLITE_PATH", "agent_service_dev.db"),

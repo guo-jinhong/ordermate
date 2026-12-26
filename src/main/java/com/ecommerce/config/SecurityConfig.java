@@ -28,6 +28,13 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
     private final JwtTokenProvider jwtTokenProvider;
     private final CorsProperties corsProperties;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
+    @Bean
+    public org.springframework.security.web.AuthenticationEntryPoint authenticationEntryPoint() {
+        // v2 路由返回 401 + AUTH_REQUIRED，其他路由沿用原来的 403。
+        return new com.ecommerce.security.V2AgentAuthenticationEntryPoint(objectMapper);
+    }
 
     @Bean
     public JwtAuthenticationFilter jwtAuthenticationFilter() {
@@ -61,6 +68,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint()))
                 .authorizeHttpRequests(authz -> authz
                         // Matchers are relative to server.servlet.context-path (/api).
                         .requestMatchers("/users/register", "/users/login").permitAll()

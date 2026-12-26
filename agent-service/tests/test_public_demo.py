@@ -75,6 +75,26 @@ def test_public_demo_serves_vue_and_blocks_internal_routes():
     assert health.json()["chat_login_required"] is False
 
 
+def test_public_demo_serves_static_assets():
+    app = create_app(demo_settings(), model_client=SimpleNamespace(), ecommerce_client=DemoBackend())
+    with TestClient(app) as client:
+        assert client.get("/assets/test-app.js").text == "/* test asset */"
+        assert client.get("/index.html").text == client.get("/").text
+        assert client.get("/assets/missing.js").status_code == 404
+
+
+@pytest.mark.parametrize("missing", ["index.html", "assets"])
+def test_public_demo_rejects_incomplete_build(isolated_vue_dist, missing):
+    target = isolated_vue_dist / missing
+    if target.is_dir():
+        (target / "test-app.js").unlink()
+        target.rmdir()
+    else:
+        target.unlink()
+    with pytest.raises(RuntimeError, match="Vue build missing"):
+        create_app(demo_settings(), model_client=SimpleNamespace(), ecommerce_client=DemoBackend())
+
+
 def test_public_cart_snapshot_requires_valid_allowed_user_and_returns_full_cart():
     app = create_app(demo_settings(), model_client=SimpleNamespace(), ecommerce_client=DemoBackend())
     with TestClient(app) as client:

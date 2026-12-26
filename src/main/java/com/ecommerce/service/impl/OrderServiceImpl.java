@@ -51,7 +51,7 @@ public class OrderServiceImpl implements OrderService {
         // 用户行锁把同账号的幂等检查与创建纳入同一个数据库事务。
         User user = intent == null ? userService.getUserById(userId) : userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        String requestHash = intent == null ? null : orderRequestHash(createOrderDTO);
+        String requestHash = intent == null ? null : com.ecommerce.util.OrderRequestHashes.hash(createOrderDTO);
         if (intent != null) {
             java.util.Optional<Order> existing = orderRepository.findByUserIdAndIdempotencyKey(userId, intent);
             if (existing.isPresent()) {
@@ -141,27 +141,6 @@ public class OrderServiceImpl implements OrderService {
 
         log.info("Order created: orderNo={}, userId={}, expireAt={}", orderNo, userId, savedOrder.getExpireAt());
         return OrderDTOConverter.convertToDTO(savedOrder);
-    }
-
-    private String orderRequestHash(CreateOrderDTO request) {
-        // 忽略客户端金额字段，绑定地址、支付方式、备注、商品和数量。
-        if (request.getItems() == null || request.getItems().isEmpty()) {
-            throw new BusinessException("Order must contain at least one item");
-        }
-        String items = request.getItems().stream()
-                .sorted(java.util.Comparator.comparing(OrderItemDTO::getProductId))
-                .map(i -> i.getProductId() + ":" + i.getQuantity()).collect(Collectors.joining(","));
-        if (request.getItems().stream().map(OrderItemDTO::getProductId).distinct().count() != request.getItems().size()) {
-            throw new BusinessException("Duplicate product in order");
-        }
-        // 长度前缀消除备注中分隔符导致的歧义。
-        String remark = java.util.Objects.toString(request.getRemark(), "");
-        String method = java.util.Objects.toString(request.getPaymentMethod(), "");
-        String payload = request.getAddressId() + "|" + method.length() + ":" + method + "|" + remark.length() + ":" + remark + "|" + items;
-        try {
-            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
     @Override

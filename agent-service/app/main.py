@@ -65,6 +65,10 @@ from app.tools.confirmation import ConfirmationStore, fingerprint_access_token
 from app.tools.registry import ToolRegistry
 
 
+# 公网构建路径独立命名，允许测试使用临时静态夹具。
+VUE_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+
+
 class VersionedStaticFiles(StaticFiles):
     """Cache versioned assets aggressively while keeping bare asset URLs fresh."""
 
@@ -375,6 +379,7 @@ def create_app(
                 except Exception:
                     pass
 
+        await v2_client.close()
         close = getattr(ecommerce, "close", None)
         if close is not None:
             await close()
@@ -498,6 +503,20 @@ def create_app(
         require_demo_user(user)
         return token
 
+    # v2 采购基础独立于旧 SQLite/Redis 确认日志；Java 负责业务状态和归属。
+    from app.v2.client import V2Client, V2Error
+    from app.v2.service import ProcurementService
+    from app.v2.routes import router as v2_router
+    v2_client = V2Client(settings.ecommerce_api_base_url, settings.agent_service_token,
+                         timeout=settings.request_timeout_seconds)
+    app.state.procurement = ProcurementService(v2_client, redis, settings.chat_timeout_seconds)
+    @app.exception_handler(V2Error)
+    async def v2_error_handler(request: Request, exc: V2Error):
+        return JSONResponse(status_code=exc.status, content={"errorCode":exc.code,
+            "resultUnknown":exc.unknown,"retryable":exc.retryable,
+            "message":"结果待核实，请重新读取当前状态，勿重复提交。" if exc.unknown else "本次未完成，请核对当前状态后继续。"})
+    app.include_router(v2_router(app.state.procurement, get_current_user, settings, model_client, limiter))
+
     async def require_admin_token(
         x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
     ) -> None:
@@ -528,7 +547,7 @@ def create_app(
         return body_token
 
     static_dir = Path(__file__).resolve().parent / "static"
-    vue_dist = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+    vue_dist = VUE_DIST
     if settings.public_demo:
         if not (vue_dist / "index.html").is_file() or not (vue_dist / "assets").is_dir():
             raise RuntimeError("Vue build missing: run npm run build in frontend first")
